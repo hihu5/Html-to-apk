@@ -23,12 +23,106 @@ jobs:
 
       - name: Siapkan proyek Android
         run: |
-          test -f index.html || { echo "index.html belum diupload"; exit 1; }
-          mkdir -p /tmp/p/app/src/main/java/app /tmp/p/app/src/main/assets
-          tar --exclude=.git --exclude=.github -cf - . | tar -xf - -C /tmp/p/app/src/main/assets
-          test -f icon.png || { echo "icon.png belum diupload"; exit 1; }
-          mkdir -p /tmp/p/app/src/main/res/drawable
-          cp icon.png /tmp/p/app/src/main/res/drawable/icon.png
+          A=/tmp/p/app/src/main/assets
+          R=/tmp/p/app/src/main/res/drawable
+          mkdir -p /tmp/p/app/src/main/java/app $A $R
+          tar --exclude=.git --exclude=.github -cf - . | tar -xf - -C $A
+          base64 -d > $A/icon.webp <<'IKON'
+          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
+          IKON
+          if [ -f icon.png ]; then cp icon.png $R/icon.png; else cp $A/icon.webp $R/icon.webp; fi
+          F=$(find $A -iname index.html | head -n 1)
+          if [ -z "$F" ]; then
+          cat > $A/index.html <<'HALAMAN'
+          <!doctype html>
+          <html lang="id"><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>Html to apk</title>
+          <style>body{margin:0;padding:24px;background:#050a1f;color:#fff;font:17px/1.6 sans-serif;text-align:center}img{width:160px;border-radius:28px}ol{text-align:left}</style>
+          <img src="icon.webp" alt="Ikon Html to apk">
+          <h1>Html to apk</h1>
+          <p>Panduan mengubah HTML menjadi APK lewat GitHub.</p>
+          <ol>
+          <li>Buka github.com di browser dan buat repository.</li>
+          <li>Buat file .github/workflows/apk.yml lalu Commit.</li>
+          <li>Buka tab Actions, tunggu centang hijau.</li>
+          <li>Unduh APK di bagian Artifacts.</li>
+          </ol>
+          </html>
+          HALAMAN
+          elif [ "$F" != "$A/index.html" ]; then
+            [ "$(dirname "$F")" = "$A" ] || cp -r "$(dirname "$F")"/. $A/
+            [ -f $A/index.html ] || cp "$F" $A/index.html
+          fi
           cd /tmp/p
 
           cat > settings.gradle <<EOF
