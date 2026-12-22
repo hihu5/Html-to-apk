@@ -1,0 +1,101 @@
+name: HTML ke APK
+
+on:
+  push:
+  workflow_dispatch:
+
+env:
+  APP_NAME: "Html to apk"            # ganti nama aplikasi (tanpa tanda kutip atau &)
+  APP_ID: "com.contoh.htmltoapk"   # ganti, huruf kecil, dipisah titik
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Siapkan proyek Android
+        run: |
+          test -f index.html || { echo "index.html belum diupload"; exit 1; }
+          mkdir -p /tmp/p/app/src/main/java/app /tmp/p/app/src/main/assets
+          tar --exclude=.git --exclude=.github -cf - . | tar -xf - -C /tmp/p/app/src/main/assets
+          test -f icon.png || { echo "icon.png belum diupload"; exit 1; }
+          mkdir -p /tmp/p/app/src/main/res/drawable
+          cp icon.png /tmp/p/app/src/main/res/drawable/icon.png
+          cd /tmp/p
+
+          cat > settings.gradle <<EOF
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+
+          cat > app/build.gradle <<EOF
+          plugins { id 'com.android.application' version '8.5.2' }
+          android {
+              namespace 'app'
+              compileSdk 34
+              defaultConfig {
+                  applicationId '$APP_ID'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<EOF
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <application android:label="$APP_NAME" android:icon="@drawable/icon"
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/app/MainActivity.java <<EOF
+          package app;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.*;
+
+          public class MainActivity extends Activity {
+              private WebView web;
+              @Override protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  web = new WebView(this);
+                  web.getSettings().setJavaScriptEnabled(true);
+                  web.getSettings().setDomStorageEnabled(true);
+                  web.setWebViewClient(new WebViewClient());
+                  web.setWebChromeClient(new WebChromeClient());
+                  setContentView(web);
+                  web.loadUrl("file:///android_asset/index.html");
+              }
+              @Override public void onBackPressed() {
+                  if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+              }
+          }
+          EOF
+
+      - name: Bangun APK
+        run: gradle -p /tmp/p assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: APK
+          path: /tmp/p/app/build/outputs/apk/debug/app-debug.apk
